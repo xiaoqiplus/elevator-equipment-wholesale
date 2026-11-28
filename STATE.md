@@ -222,10 +222,10 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 **英文来源（按优先级）**：
 | 来源 | 条数 | 说明 |
 |:--|--:|:--|
-| A. 竞品英文站 lift-spares.se/en 的 `products.json` | **1393** | 抓到全量 2638 个产品（12 页×250；Cloudflare 需带浏览器头 + 每页间隔，被 challenge 时换代理节点重试），按 **SKU 精确匹配**取英文标题，型号校验通过才采用 |
-| B. 我们库里的英文 `description` | **243** | 描述本身是英文短标题式（如 "Schindler-compatible DDE-V35 HMI door control cable, 20 cm"），清洗后直接用 |
+| A. 竞品英文站 lift-spares.se/en 的 `products.json` | **1390** | 抓到全量 2638 个产品（12 页×250；Cloudflare 需带浏览器头 + 每页间隔，被 challenge 时换代理节点重试），按 **SKU 精确匹配**取英文标题，型号校验通过才采用 |
+| B. 我们库里的英文 `description` | **233** | 描述本身是英文短标题式（如 "Schindler-compatible DDE-V35 HMI door control cable, 20 cm"），清洗后直接用 |
 | C. 人工/LLM 翻译 | **439** | 竞品无匹配或描述不可用（多为电阻规格、尺寸说明、纯参数）；3 个翻译子代理按统一术语表（`.audit/titles/glossary.md`）翻译并自检 |
-| 人工修正/补丁 | 19 | 丢型号、明显译错（如 `Aluminum guide shoe for drop fodder`）、残留瑞典语（`gummikoppling` / `KNAPPFOD` / `Huvudenamber` / `kompatibelt` / `rundgejd` / `band`）逐条修正 |
+| 人工修正/补丁 | **13** | 丢型号、明显译错（如 `Aluminum guide shoe for drop fodder`）、残留瑞典语（`gummikoppling` / `KNAPPFOD` / `Huvudenamber` / `kompatibelt` / `rundgejd` / `band`）逐条修正 |
 
 **落地方式**：新增受鉴权接口 `POST /api/admin/products/bulk-rename`（单次最多 250 条、只改 `name`），9 批写完；单条 PUT 需 2000+ 次请求，在 Hostinger 限速下不可行。个别批次遇到 TLS 瞬断/429，重试后成功。
 
