@@ -237,10 +237,22 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 
 **产物**（`.audit/titles/`，已 gitignore，供复查）：`all_products.json`（改前基线 3801 条）、`defects2.json`（2075 条判定）、`plan.json`、`translated_batch_*.json`、`apply_updates.json`（2075 条最终改名）、`verify_all.json`（改后复核）、`liftspares_en/`（竞品目录）、`*.js` 校验/合并脚本。
 
+#### 2026-11-28 追加：产品描述（description）英文化（547 条，已上线）
+
+**背景**：标题英文化后，遗留 1 是 description 里的瑞典语；响哥要求处理。
+
+**范围与结果**：
+- 2452 条非空 description 中，**547 条被改写**（其余为英文或空）；
+- 判定：含北欧字母（排除 Ifö 等品牌）或含瑞典语专属词/标签（`Modell/Modellnr/Alternativ/Kompatibel/Fotocell/Kretskort/Drivskiva/Frekvenstyrning/Blybatteri/Brythjul/Mikrobrytare…`）；
+- 处理方式：**规则替换 260 条**（标签类：`Modellnr→Model No.`、`Kompatibel med→Compatible with`、`Kretskort→Circuit Board` 等）+ **翻译子代理 272 条**（3 批，统一术语表）+ **两轮补丁 69 条**（残留的 `kretskort`、`brythjul`、`frekvenstyrning`、`blybatteri`、`nyckelbrytare` 等逐条修）；
+- 落地：新增受鉴权接口 `POST /api/admin/products/bulk-descriptions`（单次≤250、只改 description），3 批 + 2 次补丁共 5 次请求完成。
+
+**校验（重新拉全量 3801 条）**：description 含北欧字母 **0 条**；常见瑞典语词扫描 **0 条**；抽查产品页（`/products/ID.NR.591886`、`/products/V3-19M`、`/products/KM51447515`）描述均为英文。复核对照表：`.audit/titles/descriptions_review.csv`（547 行，含改写前后）。
+
 **已知遗留**：
 1. 竞品英文标题偶尔与瑞典语原名细节略不同（如 `- 3-pack` 数量、`Refurbished A` 版本标记）——已保留竞品原文，型号/件号一致；如发现具体不符可单条再改。
-2. 产品 `description` 里仍有少量瑞典语（含变音符的 9 条、以及无变音符的个别词，如 "Fotocell"），本轮只改标题，描述可作下一轮。
-3. 标题改动会让 Google 重新抓取/更新 SERP 摘要，属预期；URL 未变，不影响已收录链接。
+2. 个别 description 源数据本身截断/矛盾：如 `KM5301760G03` 的描述写 `7.5 kW / KM5301760G02`、产品名写 `9 kW / KM5301760G03`——按原描述忠实翻译，未擅自改规格；需要的话按产品名统一。
+3. 标题/描述改动会让 Google 重新抓取/更新 SERP 摘要，属预期；URL 未变，不影响已收录链接。
 
 
 

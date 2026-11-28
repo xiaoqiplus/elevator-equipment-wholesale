@@ -12,8 +12,8 @@
 | 形态 | 网站（Next.js） |
 | 技术栈 | Next.js 14 · React 18 · Prisma · MySQL · Tailwind |
 | 运行环境 | Hostinger 共享主机；域名 Namesilo；Node |
-| 当前状态 | **运营中；2026-11-28 产品标题英文化已上线（buildId `XwfRjg3uLqeaH8-5s78gI`）：全量 3801 条里 2075 条（54.6%）原为瑞典语，已改为英文（竞品英文站 1390 + 库内英文描述 233 + 翻译 439 + 补丁 13），线上复核 0 条残留非英文名；新增受鉴权批量改名接口。2026-11-18 GSC 第二轮修复（旧 URL 308、www→apex、canonical、sitemap 3863 条）同时有效** |
-| 最后改动 | 2026-11-28（产品标题英文化 + 批量改名接口） |
+| 当前状态 | **运营中；2026-11-28 产品标题 + 描述英文化已上线（buildId `9F9oLghPv_NReHASnhC9F`）：3801 条产品里 2075 条（54.6%）瑞典语标题→英文（线上 0 残留）；2452 条非空描述中 547 条瑞典语→英文（线上 0 残留）；新增受鉴权批量改名/改描述接口。2026-11-18 GSC 修复同时有效** |
+| 最后改动 | 2026-11-28（产品标题 + 描述英文化，批量改名/改描述接口） |
 | 规模 | 12771 个文件 / 641.7 MB（不含 .git、node_modules、dist、build 等） |
 | 文档 | 根目录 4 份 md；主文档：`STATE.md` |
 | 协作元数据 | CLAUDE.md ✅ ｜ 共享进度 ✅ ｜ 署名台账 ✅ |
@@ -84,12 +84,12 @@ elevator-website/
 - **验证**：`tsc` 0 错、`vitest` 52/52、`npm run build` 通过；线上复验：/products /about /brands /knowledge 200、/categories 308→/products、/brands/thyssenkrupp 308→/brands/tke、?brand=kone&page=2 canonical 含 brand&page、?page=999 → 404、sitemap 3863 条无 %2F。
 - **待办**：GSC 重新提交 sitemap/验证修正（1~3 周收敛）；后台改名 8 个问题 SKU（唯一根治）；64 条「重复网页」需 GSC 导出示例 URL 才能逐条定性。详见 `STATE.md` 同名小节。
 
-**2026-11-28 产品标题英文化（2075 条，已上线）**：
-- 全量 3801 条产品里 **2075 条（54.6%）** 标题是瑞典语（竞品 lift-spares 抓取时语言混用），已全部改为英文（线上复核 0 条残留）。
-- 英文来源：竞品英文站 `lift-spares.se/en` 的 `products.json`（2638 条，按 SKU 匹配）**1393** 条；库内英文 `description` **243** 条；人工/LLM 翻译 **439** 条（3 个翻译子代理，统一术语表）；人工修正/补丁 **19** 条（丢型号、译错、残留瑞典语词）。
-- 落地：新增受鉴权批量接口 `POST /api/admin/products/bulk-rename`（单次≤250 条、只改 name），9 批完成；避免 2000+ 次单条 PUT 撞 Hostinger 限速。
-- 校验：型号/件号保留（补回 26 条丢 SKU 的、修正 13 条型号不一致）；抽查产品页 /products/{KM51809889G05,ID.NR.59324318,177216} 均 200 且标题英文。
-- 遗留：少量 `description` 仍是瑞典语（下一轮）；标题变更会让 Google 重抓 SERP 摘要，URL 不变。详见 `STATE.md` 同名小节；审计/映射/译文在 `.audit/titles/`（已 gitignore）。
+**2026-11-28 产品标题 + 描述英文化（已上线）**：
+- 标题：全量 3801 条里 **2075 条（54.6%）** 是瑞典语（竞品 lift-spares 抓取时语言混用），已全部改为英文——竞品英文站 `products.json` 按 SKU 匹配 **1390** 条、库内英文 `description` **233** 条、翻译 **439** 条、人工补丁 **13** 条。
+- 描述：2452 条非空 description 中 **547 条被改写**——规则替换 260 条（Modellnr/Alternativ/Kompatibel/Kretskort 等标签）+ 翻译 272 条（3 批）+ 补丁 69 条。
+- 落地：新增两个受鉴权批量接口 `POST /api/admin/products/bulk-rename` 与 `POST /api/admin/products/bulk-descriptions`（单次≤250 条、分别只改 name / description），避免 2000+ 次单条 PUT 撞 Hostinger 限速。
+- 校验：线上复核标题含北欧字母 **0 条**、描述含北欧字母/常见瑞典语词 **0 条**；抽查产品页均 200 且标题/描述为英文；型号/件号保留（补回 26 条丢 SKU 的、修正 13 条型号不一致）。
+- 遗留：个别 description 源数据截断/规格自相矛盾（如 `KM5301760G03` 描述写 7.5 kW/G02、标题写 9 kW/G03），按原文忠实翻译未擅改；标题/描述变更会让 Google 重抓 SERP 摘要，URL 不变。详见 `STATE.md`；审计/映射/译文/复核 CSV 在 `.audit/titles/`（已 gitignore）。
 
 主文档：[`STATE.md`](STATE.md)
 
