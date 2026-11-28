@@ -210,6 +210,38 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 3. **64 条「重复网页」需要 GSC 导出**：在 GSC 该分类里点「示例」→ 右上角「导出」CSV，把 URL 列表给我，才能逐条定性（历史快照 vs www vs 参数视图）。
 4. 可选 P1（收益大，需拍板）：把访问记录移出渲染路径（`layout.tsx:113-118` 的 `recordVisit`），让页面恢复静态/ISR 能力——这是「已发现/已抓取未编入索引」的结构性解法，但会改变访问统计口径。
 
+### 🇬🇧 2026-11-28 产品标题英文化（2075 条，已上线）
+
+**起因**：响哥发现部分产品标题不是英文。实测发现不是「一些」——从后台导出全量 **3801** 条后，**2075 条（54.6%）** 标题是**瑞典语**（当年从竞品 lift-spares 抓取时，标题用了瑞典语站、描述用了英文站的混合数据）。
+
+**判定口径**（判定/翻译/校验脚本都放在 `.audit/titles/`，不入库）：
+1. 标题含北欧字母（å ä ö ü é…）——先排除品牌名（Ifö、Weidmüller、Hütter）与尺寸符号（Ø、²、³、×）；
+2. 纯 ASCII 但含瑞典语专属词（knapp / passar / styrskofoder / anropsknapp / kretskort / metallfilm / ankomstlampa…）；
+3. 拿「竞品英文站标题 ↔ 我们的瑞典语标题」做平行语料反推词表，减少误判。
+
+**英文来源（按优先级）**：
+| 来源 | 条数 | 说明 |
+|:--|--:|:--|
+| A. 竞品英文站 lift-spares.se/en 的 `products.json` | **1393** | 抓到全量 2638 个产品（12 页×250；Cloudflare 需带浏览器头 + 每页间隔，被 challenge 时换代理节点重试），按 **SKU 精确匹配**取英文标题，型号校验通过才采用 |
+| B. 我们库里的英文 `description` | **243** | 描述本身是英文短标题式（如 "Schindler-compatible DDE-V35 HMI door control cable, 20 cm"），清洗后直接用 |
+| C. 人工/LLM 翻译 | **439** | 竞品无匹配或描述不可用（多为电阻规格、尺寸说明、纯参数）；3 个翻译子代理按统一术语表（`.audit/titles/glossary.md`）翻译并自检 |
+| 人工修正/补丁 | 19 | 丢型号、明显译错（如 `Aluminum guide shoe for drop fodder`）、残留瑞典语（`gummikoppling` / `KNAPPFOD` / `Huvudenamber` / `kompatibelt` / `rundgejd` / `band`）逐条修正 |
+
+**落地方式**：新增受鉴权接口 `POST /api/admin/products/bulk-rename`（单次最多 250 条、只改 `name`），9 批写完；单条 PUT 需 2000+ 次请求，在 Hostinger 限速下不可行。个别批次遇到 TLS 瞬断/429，重试后成功。
+
+**校验结果（2026-11-28 线上复核，后台 API 重新拉全量 3801 条）**：
+- 含北欧字母的标题（排除品牌/符号）**0 条**；
+- 型号/件号未丢失（对 26 条原名含 SKU 但译文丢 SKU 的，已补回；13 条型号校验不一致的人工确认/修正）；
+- 抽查产品页（`/products/KM51809889G05`、`/products/ID.NR.59324318`、`/products/177216`）**200**，`<title>` 与 H1 均为英文；
+- 网站 `/api/health` 正常（buildId `XwfRjg3uLqeaH8-5s78gI`）。
+
+**产物**（`.audit/titles/`，已 gitignore，供复查）：`all_products.json`（改前基线 3801 条）、`defects2.json`（2075 条判定）、`plan.json`、`translated_batch_*.json`、`apply_updates.json`（2075 条最终改名）、`verify_all.json`（改后复核）、`liftspares_en/`（竞品目录）、`*.js` 校验/合并脚本。
+
+**已知遗留**：
+1. 竞品英文标题偶尔与瑞典语原名细节略不同（如 `- 3-pack` 数量、`Refurbished A` 版本标记）——已保留竞品原文，型号/件号一致；如发现具体不符可单条再改。
+2. 产品 `description` 里仍有少量瑞典语（含变音符的 9 条、以及无变音符的个别词，如 "Fotocell"），本轮只改标题，描述可作下一轮。
+3. 标题改动会让 Google 重新抓取/更新 SERP 摘要，属预期；URL 未变，不影响已收录链接。
+
 
 
 ### ✅ 后台认证已加固（2026-10-27 15:32 修复，上一版此处是「待处理」）
