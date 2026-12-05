@@ -12,8 +12,8 @@
 | 形态 | 网站（Next.js） |
 | 技术栈 | Next.js 14 · React 18 · Prisma · MySQL · Tailwind |
 | 运行环境 | Hostinger 共享主机；域名 Namesilo；Node |
-| 当前状态 | **运营中；2026-11-28 产品标题 + 描述英文化已上线（buildId `9F9oLghPv_NReHASnhC9F`）：3801 条产品里 2075 条（54.6%）瑞典语标题→英文（线上 0 残留）；2452 条非空描述中 547 条瑞典语→英文（线上 0 残留）；新增受鉴权批量改名/改描述接口。2026-11-18 GSC 修复同时有效** |
-| 最后改动 | 2026-11-28（产品标题 + 描述英文化，批量改名/改描述接口） |
+| 当前状态 | **运营中；2026-12-05 后台图片上传支持 Ctrl+V 粘贴（产品编辑/上传页/知识库封面）已上线（buildId `gjGGJrug_zl5WLh4i6faB`）；2026-11-28 标题+描述英文化已上线：2075 条标题、547 条描述瑞典语→英文（均 0 残留）；2026-11-18 GSC 修复同时有效** |
+| 最后改动 | 2026-12-05（后台图片上传支持剪贴板粘贴） |
 | 规模 | 12771 个文件 / 641.7 MB（不含 .git、node_modules、dist、build 等） |
 | 文档 | 根目录 4 份 md；主文档：`STATE.md` |
 | 协作元数据 | CLAUDE.md ✅ ｜ 共享进度 ✅ ｜ 署名台账 ✅ |
@@ -90,6 +90,11 @@ elevator-website/
 - 落地：新增两个受鉴权批量接口 `POST /api/admin/products/bulk-rename` 与 `POST /api/admin/products/bulk-descriptions`（单次≤250 条、分别只改 name / description），避免 2000+ 次单条 PUT 撞 Hostinger 限速。
 - 校验：线上复核标题含北欧字母 **0 条**、描述含北欧字母/常见瑞典语词 **0 条**；抽查产品页均 200 且标题/描述为英文；型号/件号保留（补回 26 条丢 SKU 的、修正 13 条型号不一致）。
 - 遗留：个别 description 源数据截断/规格自相矛盾（如 `KM5301760G03` 描述写 7.5 kW/G02、标题写 9 kW/G03），按原文忠实翻译未擅改；标题/描述变更会让 Google 重抓 SERP 摘要，URL 不变。详见 `STATE.md`；审计/映射/译文/复核 CSV 在 `.audit/titles/`（已 gitignore）。
+
+**2026-12-05 后台图片上传支持剪贴板粘贴（Ctrl+V，已上线）**：
+- 新增通用 hook `src/lib/use-paste-image-upload.ts`：页面任意位置粘贴截图/复制图片 → 自动走 `/api/admin/upload`（同源 cookie 鉴权、自动水印），支持一次多张、去重；纯文本粘贴不受影响。
+- 接入：产品新增/编辑（自动填入图片 URL，有 SKU 存 `/uploads/<SKU>/N.jpg`）、后台 `/admin/uploads`（粘贴即上传 + 缩略图）、知识库新增/编辑（粘贴作封面图）。
+- 测试：新增 7 条，全套 59/59 通过；tsc 0 错；build 通过；线上 admin 页面 200 且 chunk 含功能。
 
 主文档：[`STATE.md`](STATE.md)
 

@@ -254,6 +254,28 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 2. 个别 description 源数据本身截断/矛盾：如 `KM5301760G03` 的描述写 `7.5 kW / KM5301760G02`、产品名写 `9 kW / KM5301760G03`——按原描述忠实翻译，未擅自改规格；需要的话按产品名统一。
 3. 标题/描述改动会让 Google 重新抓取/更新 SERP 摘要，属预期；URL 未变，不影响已收录链接。
 
+### 📋 2026-12-05 后台图片上传支持剪贴板粘贴（Ctrl+V，已上线）
+
+**需求**：响哥提「管理员界面，图片的上传能否支持粘贴板粘贴」——原来只能点「上传」选文件，截图/网页复制的图得先存盘再选。
+
+**实现**：新增通用 hook `src/lib/use-paste-image-upload.ts`：
+- 监听整页 `paste`，剪贴板里有 `image/*` 才拦截（纯文本粘贴不受影响），支持一次多张、items/files 去重；
+- 复用现有 `POST /api/admin/upload`（同源 cookie 鉴权、自动加水印）；有 SKU 时存 `/uploads/<SKU>/N.jpg`；
+- 失败提示区分 401（「登录已过期」）与其它错误。
+
+**接入 3 处**：
+| 位置 | 行为 |
+|:--|:--|
+| 产品新增/编辑（`ProductForm`） | 页面任意位置 Ctrl+V → 自动上传并填入「图片 URL」（优先填已有空行，否则追加） |
+| 后台 `/admin/uploads` | Ctrl+V 即上传，结果列表带缩略图 + 复制 URL |
+| 知识库新增/编辑 | Ctrl+V 粘贴的图作为封面图 |
+
+**测试与验证**：
+- 新增 `src/lib/__tests__/paste-image-upload.test.tsx` 7 条（剪贴板提取/去重/带 SKU 上传/401 提示/纯文本不拦截），全套 **59/59** 通过；`tsc` 0 错；`npm run build` 通过；
+- 已推送上线（buildId `gjGGJrug_zl5WLh4i6faB`），线上 `/admin/products/new`、`/admin/uploads`、`/admin/knowledge/new` 均 200，且 admin chunk 里已含「粘贴图片」提示文案（功能随页面 hydration 生效）。
+
+**未做/可选**：拖拽图片到页面（目前只做粘贴）；移动端粘贴取决于浏览器支持。
+
 
 
 ### ✅ 后台认证已加固（2026-10-27 15:32 修复，上一版此处是「待处理」）
