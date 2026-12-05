@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { usePasteImageUpload } from "@/lib/use-paste-image-upload";
 
 interface Props {
   sku?: string; // 编辑模式传参
@@ -34,6 +35,9 @@ export default function ProductForm({ sku, from }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // 粘贴上传状态
+  const [pasteBusy, setPasteBusy] = useState(false);
+  const [pasteNote, setPasteNote] = useState("");
 
   useEffect(() => {
     // 加载分类和品牌
@@ -107,6 +111,26 @@ export default function ProductForm({ sku, from }: Props) {
     if (form.specs.length <= 1) return;
     updateField("specs", form.specs.filter((_, i) => i !== idx));
   };
+
+  // 支持在页面任意位置 Ctrl+V 粘贴图片：自动上传并填入「图片 URL」
+  // 优先填已有的空行，没有空行就追加一行；有 SKU 时会存到 /uploads/<SKU>/N.jpg
+  usePasteImageUpload({
+    sku: () => sku || currentSku,
+    onUploaded: (url) => {
+      setForm((prev) => {
+        const emptyIndex = prev.images.findIndex((u) => !u.trim());
+        if (emptyIndex >= 0) {
+          const next = [...prev.images];
+          next[emptyIndex] = url;
+          return { ...prev, images: next };
+        }
+        return { ...prev, images: [...prev.images, url] };
+      });
+      setPasteNote(`已粘贴上传：${url}`);
+    },
+    onBusyChange: setPasteBusy,
+    onError: (message) => setPasteNote(message),
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -283,10 +307,20 @@ export default function ProductForm({ sku, from }: Props) {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-700">图片 URL</h2>
-            <button type="button" onClick={addImage} className="text-xs text-primary-600 hover:text-primary-700">
-              + 添加图片
-            </button>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-xs text-slate-400 sm:inline">
+                {pasteBusy ? "⏳ 正在上传粘贴的图片…" : "支持 Ctrl+V 粘贴图片"}
+              </span>
+              <button type="button" onClick={addImage} className="text-xs text-primary-600 hover:text-primary-700">
+                + 添加图片
+              </button>
+            </div>
           </div>
+          {pasteNote && (
+            <p className={`text-xs ${pasteNote.startsWith("已粘贴") ? "text-green-600" : "text-red-500"}`}>
+              {pasteNote}
+            </p>
+          )}
           {form.images.map((url, idx) => (
             <div key={idx} className="flex items-center gap-2">
               <input

@@ -1,12 +1,21 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { usePasteImageUpload } from "@/lib/use-paste-image-upload";
 
 export default function AdminUpload() {
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // 支持 Ctrl+V 直接粘贴图片（截图/复制的图片），上传成功后追加到结果列表
+  usePasteImageUpload({
+    onUploaded: (url) => setResult((prev) => (prev.includes(url) ? prev : [...prev, url])),
+    onBusyChange: setPasteBusy,
+    onError: (message) => setError(message),
+  });
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +53,11 @@ export default function AdminUpload() {
       <h1 className="text-lg font-semibold text-slate-800 mb-6">📤 上传图片</h1>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 max-w-lg">
+        <p className="mb-4 text-xs text-slate-500">
+          选择文件上传，或在页面任意位置按 <kbd className="rounded border bg-slate-50 px-1">Ctrl</kbd> +
+          <kbd className="rounded border bg-slate-50 px-1">V</kbd> 直接粘贴截图/复制的图片。
+          {pasteBusy && <span className="ml-1 text-primary-600">⏳ 正在上传粘贴的图片…</span>}
+        </p>
         <form onSubmit={handleUpload} className="space-y-4">
           <input
             ref={inputRef}
@@ -68,6 +82,14 @@ export default function AdminUpload() {
             <p className="text-xs font-medium text-slate-600">上传成功：</p>
             {result.map((url, idx) => (
               <div key={idx} className="flex items-center gap-2">
+                <img
+                  src={url}
+                  alt=""
+                  className="h-10 w-10 shrink-0 rounded border border-slate-200 object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
                 <code className="text-xs bg-slate-50 px-2 py-1 rounded border flex-1 truncate">{url}</code>
                 <button
                   onClick={() => navigator.clipboard.writeText(url)}

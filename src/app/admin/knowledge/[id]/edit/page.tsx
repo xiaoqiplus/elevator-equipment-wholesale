@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { usePasteImageUpload } from "@/lib/use-paste-image-upload";
 
 export default function EditKnowledgePage() {
   const router = useRouter();
@@ -18,6 +19,14 @@ export default function EditKnowledgePage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
+
+  // 支持 Ctrl+V 粘贴封面图：自动上传并填入「封面图片」
+  usePasteImageUpload({
+    onUploaded: (url) => update("images", url),
+    onBusyChange: setPasteBusy,
+    onError: (message) => setError(message),
+  });
 
   const update = (f: string, v: string) => setForm((p) => ({ ...p, [f]: v }));
 
@@ -158,6 +167,9 @@ export default function EditKnowledgePage() {
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
               封面图片
+              <span className="ml-2 font-normal text-slate-400">
+                {pasteBusy ? "⏳ 正在上传粘贴的图片…" : "支持 Ctrl+V 粘贴图片"}
+              </span>
             </label>
             <div className="flex items-center gap-2">
               <input
