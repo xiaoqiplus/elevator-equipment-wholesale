@@ -97,9 +97,9 @@ elevator-website/
 - 测试：新增 7 条，全套 59/59 通过；tsc 0 错；build 通过；线上 admin 页面 200 且 chunk 含功能。
 
 **2026-12-06 GSC「未找到」收尾（10 条 URL）**：
-- 8 个含空格/斜杠的 SKU 改名成 URL 安全写法（`MP310SCE08-09`、`QE-O-HAA180DA2`、`QE-K-KM470560G01`、`QE-K-KM611085H01`、`QE-BUTTON-KONE-KM863050G069H092`、`ELELATOR-DRIVE-GBA21310JC1`、`SCHINDLER-50659077`、`THYSSEN-3800700010`），图片目录同步迁移，其中两条产品图已指向真实目录。
+- 10 个含空格/斜杠的 SKU 改名成 URL 安全写法（`MP310SCE08-09`、`QE-O-HAA180DA2`、`QE-K-KM470560G01`、`QE-K-KM611085H01`、`QE-BUTTON-KONE-KM863050G069H092`、`ELELATOR-DRIVE-GBA21310JC1`、`SCHINDLER-50659077`、`THYSSEN-3800700010`、`KM1352925G02`、`KM652435G16-INSERT`），图片目录同步迁移，其中两条产品图已指向真实目录。
 - 旧 URL 处理：`/upload/:path* → /`；`/products/MP310SCE08/09 → 新地址`；middleware 把 `%20`/`%2F` 编码路径解码归一再 308；产品详情页加 `normalizeLegacySku` 兜底。
-- 线上逐条复验：`/upload/...m3u8` 308→首页 200、`QE-O-HAA180DA2` 200、`%20`/`%2F` 308→200、6 个旧品牌 308→`/brands` 200、8 个新 SKU 200。`tsc` 0 错、`vitest` 67/67、build 通过。
+- 线上逐条复验：`/upload/...m3u8` 308→首页 200、`QE-O-HAA180DA2` 200、`%20`/`%2F` 308→200、6 个旧品牌 308→`/brands` 200、10 个新 SKU 200。`tsc` 0 错、`vitest` 67/67、build 通过。
 - GSC 侧：对这些 URL 点「验证修正」；旧品牌条目 11-18 起已 308，数据滞后 1~3 周。
 
 主文档：[`STATE.md`](STATE.md)

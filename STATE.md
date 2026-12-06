@@ -289,11 +289,14 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 | `/brands/panasonic?category=elevator-switch-sensor` | 同上 | **308 → `/brands`**（筛选参数被品牌列表页归一） |
 
 **根因与改动**：
-1. **8 个含空格/斜杠的 SKU 全部改名成 URL 安全写法**（通过后台 PUT `newSku`，图片目录随之迁移）：
+1. **10 个含空格/斜杠的 SKU 全部改名成 URL 安全写法**（通过后台 PUT `newSku`，图片目录随之迁移）：
    `MP310SCE08-09`、`QE-O-HAA180DA2`、`QE-K-KM470560G01`、`QE-K-KM611085H01`、
-   `QE-BUTTON-KONE-KM863050G069H092`、`ELELATOR-DRIVE-GBA21310JC1`、`SCHINDLER-50659077`、`THYSSEN-3800700010`；
+   `QE-BUTTON-KONE-KM863050G069H092`、`ELELATOR-DRIVE-GBA21310JC1`、`SCHINDLER-50659077`、`THYSSEN-3800700010`，
+   以及全量复查时发现的两个**新加产品**里的不安全 SKU：`KM1352925G02`（原带尾随空格）、`KM652435G16-INSERT`（原含空格）。
    其中 SCHINDLER/THYSSEN 两条的 `images` 原来指向不存在的目录，已改到真实目录
    （`/uploads/ESCALATORSAFETYBRUSHHEAD506590/*`、`/uploads/THYSSENKRUPPESCALATORRADAR3800/*`，线上实测 200）。
+   > 全量复查时 DB 已是 **3807 个产品**（响哥在 12-02 / 12-06 新增了 6 个），其中 2 个 SKU 不合规，已一并改名。
+   > 改名后 sitemap 应包含全部 3807 个产品（约 3877 条 URL）；sitemap 有 10 分钟进程缓存 + hcdn 1h 缓存，刷新需等待。
 2. **产品详情页**加 `normalizeLegacySku` 兜底：旧 URL 查不到时，解码/去空格/斜杠归一后再查一次，命中就 308。
 3. **middleware**（在 CN 屏蔽之前）加 `normalizeLegacyProductPath`：路径含 `%` 时先解码，把空格/斜杠归一成 `-`，再 308；
    否则 `%20`/`%2F` 会被 Next 路由直接 404（实测 `x-pathname` 证实 middleware 能看到原始编码路径）。
@@ -301,7 +304,7 @@ QE-O-HAA180DA2␠             （␠ = 尾随空格）
 
 **验证**：`tsc` 0 错；`vitest` **67/67** 通过（新增 normalizeLegacyProductPath 3 条 + 重定向 2 条）；`npm run build` 通过；
 线上逐条实测：`/upload/...m3u8` 308→200（首页）、`QE-O-HAA180DA2` 200、`%20` 308→200、`%2F` 308→200、6 个旧品牌 308→`/brands` 200；
-8 个新 SKU 产品页全部 200。上线 buildId `aGHEMu0VNCjN85XrQyQ6E`。
+10 个新 SKU 产品页全部 200（含 `KM1352925G02`、`KM652435G16-INSERT`）。上线 buildId `M3ZLJAWG6Cizz0TDFEwQv`。
 
 **给响哥的 GSC 操作**：在 GSC「未找到（404）」里对这些 URL 点「验证修正」。GSC 数据滞后 1~3 周；旧品牌那几条 11-18 起就已经是 308，重新验证后应会从 404 列表消失（转成「网页会自动重定向」并最终收敛）。
 
