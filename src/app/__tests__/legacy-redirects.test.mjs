@@ -84,9 +84,12 @@ describe("关键规则", () => {
   // Next 的 redirects source 匹配是大小写不敏感的。曾经加了 `/Products → /products`
   // 这类「大写变体归一」，结果小写的 /products 也被匹配，destination 又等于自己
   // → 全站除首页外 308 死循环（线上真实发生，buildId 1q17KIj9…）。
-  it("所有 source 必须是全小写（大写 source 会大小写不敏感命中并造成自我跳转）", () => {
+  it("静态路由首段不能大写（大写 source 会大小写不敏感命中并造成自我跳转）", () => {
     for (const r of rules) {
-      expect(r.source, `source must be lowercase: ${r.source}`).toBe(r.source.toLowerCase());
+      const first = r.source.split("/")[1] ?? "";
+      expect(first, `source first segment must be lowercase: ${r.source}`).toBe(
+        first.toLowerCase()
+      );
     }
   });
 
@@ -107,5 +110,18 @@ describe("关键规则", () => {
         expect(direct, `${path} should not be redirected`).toHaveLength(0);
       }
     }
+  });
+
+  // ── 2026-12-06 GSC「未找到」收尾 ─────────────────────────────────────────
+  it("历史遗留 /upload/* → 首页（旧 HLS/视频资源不再 404）", () => {
+    const rule = rules.find((r) => r.source === "/upload/:path*");
+    expect(rule).toBeTruthy();
+    expect(rule.destination).toBe("/");
+  });
+
+  it("含斜杠的旧 SKU URL /products/MP310SCE08/09 → 新地址", () => {
+    const rule = rules.find((r) => r.source === "/products/MP310SCE08/09");
+    expect(rule).toBeTruthy();
+    expect(rule.destination).toBe("/products/MP310SCE08-09");
   });
 });

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import ProductGallery from "@/components/ProductGallery";
-import { productPath } from "@/lib/product-path";
+import { productPath, normalizeLegacySku } from "@/lib/product-path";
 import type { Metadata } from "next";
 
 export const dynamic = 'force-dynamic';
@@ -83,6 +83,16 @@ export default async function ProductDetailPage({ params }: Props) {
 
   let product: any = null;
   try { product = await getProduct(sku); } catch { /* ignore */ }
+
+  // 兼容历史含空格/斜杠的旧 SKU URL（如 `/products/QE-O-HAA180DA2%20`、
+  // `/products/MP310SCE08/09`）：归一成 `-` 后再查一次，命中就 308 到新地址。
+  if (!product) {
+    const fallbackSku = normalizeLegacySku(sku);
+    if (fallbackSku) {
+      try { product = await getProduct(fallbackSku); } catch { /* ignore */ }
+      if (product) permanentRedirect(productPath(product.sku));
+    }
+  }
   if (!product) notFound();
 
   // URL 里的 SKU 与数据库里的规范写法不一致（大小写/编码差异）时，

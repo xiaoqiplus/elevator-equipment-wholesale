@@ -193,6 +193,18 @@ export function buildLegacyRedirects() {
     permanent: true,
   });
 
+  // 2b) 历史遗留的 /upload/<file>（旧 HLS/视频等静态资源，早已不存在）→ 首页。
+  //     GSC 仍记着 /upload/30321936.m3u8 这类 404；统一 308 回首页，不再报 404。
+  redirects.push({ source: "/upload/:path*", destination: "/", permanent: true });
+
+  // 2c) 历史遗留：SKU 含 "/" 的 MP310SCE08/09（解码后是两段路径）。
+  //     该 SKU 已于 2026-12-06 改名 MP310SCE08-09，旧 URL 统一 308 到新地址。
+  redirects.push({
+    source: "/products/MP310SCE08/09",
+    destination: "/products/MP310SCE08-09",
+    permanent: true,
+  });
+
   // 3) 旧路由
   for (const [source, destination] of Object.entries(LEGACY_ROUTE_REDIRECTS)) {
     redirects.push({ source, destination, permanent: true });

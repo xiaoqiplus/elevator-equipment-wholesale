@@ -7,7 +7,7 @@
  *   3. 分类/品牌分页的 canonical 口径：第 1 页归一、第 N 页自指并保留筛选参数。
  */
 import { describe, it, expect } from "vitest";
-import { productPath } from "../product-path";
+import { productPath, normalizeLegacySku } from "../product-path";
 import { isSitemapSafeSku } from "../sitemap-data";
 import { catalogCanonical } from "../catalog-url";
 
@@ -72,5 +72,23 @@ describe("catalogCanonical：分页 + 筛选的规范化口径", () => {
     expect(catalogCanonical("brands", "otis", "category", "elevator-pcb", 3)).toBe(
       "/brands/otis?category=elevator-pcb&page=3"
     );
+  });
+});
+
+describe("normalizeLegacySku：旧空格/斜杠 SKU 的兜底归一", () => {
+  it("尾随空格 / 连续空格 → - 连接", () => {
+    expect(normalizeLegacySku("QE-O-HAA180DA2 ")).toBe("QE-O-HAA180DA2");
+    expect(normalizeLegacySku("QE-BUTTON-KONE   KM863050G069H092")).toBe(
+      "QE-BUTTON-KONE-KM863050G069H092"
+    );
+  });
+
+  it("斜杠 → -（MP310SCE08/09）", () => {
+    expect(normalizeLegacySku("MP310SCE08/09")).toBe("MP310SCE08-09");
+  });
+
+  it("本来就是规范 SKU 时返回 null（不额外查库）", () => {
+    expect(normalizeLegacySku("KM964619G24")).toBeNull();
+    expect(normalizeLegacySku("")).toBeNull();
   });
 });
