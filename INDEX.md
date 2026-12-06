@@ -12,8 +12,8 @@
 | 形态 | 网站（Next.js） |
 | 技术栈 | Next.js 14 · React 18 · Prisma · MySQL · Tailwind |
 | 运行环境 | Hostinger 共享主机；域名 Namesilo；Node |
-| 当前状态 | **运营中；2026-12-05 后台图片上传支持 Ctrl+V 粘贴（产品编辑/上传页/知识库封面）已上线（buildId `gjGGJrug_zl5WLh4i6faB`）；2026-11-28 标题+描述英文化已上线：2075 条标题、547 条描述瑞典语→英文（均 0 残留）；2026-11-18 GSC 修复同时有效** |
-| 最后改动 | 2026-12-05（后台图片上传支持剪贴板粘贴） |
+| 当前状态 | **运营中；2026-12-06 GSC「未找到」收尾：8 个含空格/斜杠 SKU 已改名 URL 安全、旧编码 URL 经 middleware 308 归一、/upload/* 308 回首页；2026-12-05 后台图片上传支持 Ctrl+V 粘贴；2026-11-28 标题 2075 条 + 描述 547 条瑞典语→英文；2026-11-18 GSC 修复同时有效** |
+| 最后改动 | 2026-12-06（GSC 404 收尾：SKU 改名 + 旧 URL 308） |
 | 规模 | 12771 个文件 / 641.7 MB（不含 .git、node_modules、dist、build 等） |
 | 文档 | 根目录 4 份 md；主文档：`STATE.md` |
 | 协作元数据 | CLAUDE.md ✅ ｜ 共享进度 ✅ ｜ 署名台账 ✅ |
@@ -95,6 +95,12 @@ elevator-website/
 - 新增通用 hook `src/lib/use-paste-image-upload.ts`：页面任意位置粘贴截图/复制图片 → 自动走 `/api/admin/upload`（同源 cookie 鉴权、自动水印），支持一次多张、去重；纯文本粘贴不受影响。
 - 接入：产品新增/编辑（自动填入图片 URL，有 SKU 存 `/uploads/<SKU>/N.jpg`）、后台 `/admin/uploads`（粘贴即上传 + 缩略图）、知识库新增/编辑（粘贴作封面图）。
 - 测试：新增 7 条，全套 59/59 通过；tsc 0 错；build 通过；线上 admin 页面 200 且 chunk 含功能。
+
+**2026-12-06 GSC「未找到」收尾（10 条 URL）**：
+- 8 个含空格/斜杠的 SKU 改名成 URL 安全写法（`MP310SCE08-09`、`QE-O-HAA180DA2`、`QE-K-KM470560G01`、`QE-K-KM611085H01`、`QE-BUTTON-KONE-KM863050G069H092`、`ELELATOR-DRIVE-GBA21310JC1`、`SCHINDLER-50659077`、`THYSSEN-3800700010`），图片目录同步迁移，其中两条产品图已指向真实目录。
+- 旧 URL 处理：`/upload/:path* → /`；`/products/MP310SCE08/09 → 新地址`；middleware 把 `%20`/`%2F` 编码路径解码归一再 308；产品详情页加 `normalizeLegacySku` 兜底。
+- 线上逐条复验：`/upload/...m3u8` 308→首页 200、`QE-O-HAA180DA2` 200、`%20`/`%2F` 308→200、6 个旧品牌 308→`/brands` 200、8 个新 SKU 200。`tsc` 0 错、`vitest` 67/67、build 通过。
+- GSC 侧：对这些 URL 点「验证修正」；旧品牌条目 11-18 起已 308，数据滞后 1~3 周。
 
 主文档：[`STATE.md`](STATE.md)
 
