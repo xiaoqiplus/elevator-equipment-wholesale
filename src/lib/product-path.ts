@@ -28,9 +28,44 @@ export function productPath(sku: string): string {
  */
 export function normalizeLegacySku(raw: string): string | null {
   const original = String(raw ?? "");
-  const trimmed = original.trim();
+  let decoded = original;
+  try {
+    decoded = decodeURIComponent(original);
+  } catch {
+    decoded = original;
+  }
+  const trimmed = decoded.trim();
   if (!trimmed) return null;
   const normalized = trimmed.replace(/[\s/\\]+/g, "-");
-  // 只要归一结果和原始值不同（去尾随空格/斜杠/连续空格），就返回候选让调用方再查一次
+  // 归一结果和原始值不同（编码过/含空格或斜杠）就返回候选，让调用方再查一次
   return normalized !== original ? normalized : null;
+}
+
+/**
+ * 旧产品 URL 的路径归一（2026-12-06，middleware 用）
+ *
+ * Google/外链里仍留着历史编码形式：
+ *   /products/QE-O-HAA180DA2%20     （尾随空格）
+ *   /products/MP310SCE08%2F09       （编码斜杠）
+ * Next 的路由在匹配前不会替我们把它们还原成单个动态段，结果直接 404。
+ * 这里在 middleware 里先解码、把空格/斜杠统一成 `-`，再 308 到规范地址。
+ *
+ * 仅处理 /products/ 前缀且带 `%` 的路径；其它路径返回 null。
+ */
+export function normalizeLegacyProductPath(pathname: string): string | null {
+  const prefix = "/products/";
+  if (!pathname.startsWith(prefix)) return null;
+  if (!pathname.includes("%")) return null;
+  const rawTail = pathname.slice(prefix.length);
+  if (!rawTail) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawTail);
+  } catch {
+    return null;
+  }
+  const normalized = decoded.trim().replace(/[\s/\\]+/g, "-");
+  if (!normalized) return null;
+  const nextPath = `${prefix}${normalized}`;
+  return nextPath === pathname ? null : nextPath;
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CN_IPV4_RANGES, CN_IPV6_RANGES } from "@/lib/cn-ip-ranges";
+import { normalizeLegacyProductPath } from "@/lib/product-path";
 
 export const config = {
   // 匹配所有走 Node 的请求（静态资源由 LiteSpeed 直服，到不了这里）
@@ -150,6 +151,19 @@ export function middleware(request: NextRequest) {
   // 部署探针放行：它就是给国内核对「新代码上没上」用的，本身不含任何业务数据
   if (pathname === "/api/health") {
     return NextResponse.next();
+  }
+
+  // 历史编码的产品 URL（%20 / %2F）→ 规范地址。
+  // 这些形式 Next 在路由匹配时不还原成单个动态段，会直接 404；
+  // 放在 CN 屏蔽之前，国内访问也能先被 308 到正确页面（而不是 403 屏蔽页）。
+  if (pathname.includes("%")) {
+    const normalizedPath = normalizeLegacyProductPath(pathname);
+    if (normalizedPath) {
+      const url = request.nextUrl.clone();
+      url.pathname = normalizedPath;
+      url.search = "";
+      return NextResponse.redirect(url, 308);
+    }
   }
 
   const ip = getClientIp(request);

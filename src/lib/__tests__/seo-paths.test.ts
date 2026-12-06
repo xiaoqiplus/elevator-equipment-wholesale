@@ -7,7 +7,7 @@
  *   3. 分类/品牌分页的 canonical 口径：第 1 页归一、第 N 页自指并保留筛选参数。
  */
 import { describe, it, expect } from "vitest";
-import { productPath, normalizeLegacySku } from "../product-path";
+import { productPath, normalizeLegacySku, normalizeLegacyProductPath } from "../product-path";
 import { isSitemapSafeSku } from "../sitemap-data";
 import { catalogCanonical } from "../catalog-url";
 
@@ -90,5 +90,25 @@ describe("normalizeLegacySku：旧空格/斜杠 SKU 的兜底归一", () => {
   it("本来就是规范 SKU 时返回 null（不额外查库）", () => {
     expect(normalizeLegacySku("KM964619G24")).toBeNull();
     expect(normalizeLegacySku("")).toBeNull();
+  });
+});
+
+describe("normalizeLegacyProductPath：middleware 用的旧 URL 路径归一", () => {
+  it("编码空格 %20 → 去掉", () => {
+    expect(normalizeLegacyProductPath("/products/QE-O-HAA180DA2%20")).toBe(
+      "/products/QE-O-HAA180DA2"
+    );
+  });
+
+  it("编码斜杠 %2F → 换成 -", () => {
+    expect(normalizeLegacyProductPath("/products/MP310SCE08%2F09")).toBe(
+      "/products/MP310SCE08-09"
+    );
+  });
+
+  it("普通路径 / 非产品路径返回 null", () => {
+    expect(normalizeLegacyProductPath("/products/KM964619G24")).toBeNull();
+    expect(normalizeLegacyProductPath("/brands/a%20b")).toBeNull();
+    expect(normalizeLegacyProductPath("/products/")).toBeNull();
   });
 });
